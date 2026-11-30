@@ -82,6 +82,26 @@ describe('Vườn táo chữ cái (i, t, c) — Core Game Engine (9 Quy tắc b�
     });
     expect(reclaimA.ok).toBe(true);
     expect(reclaimA.restored).toBe(true);
+
+    // Khi Đội 1 đã bấm Sẵn sàng, kể cả nếu cùng secret hoặc máy khác chọn Đội 2 và Đội 3 thì Đội 1 vẫn giữ nguyên trạng thái Đã chọn & Sẵn sàng
+    room = markTeamReady(room, 'team_1', 'secret-ipad-A', true).room;
+    expect(room.teams.team_1.ready).toBe(true);
+
+    room = claimTeam(room, {
+      teamId: 'team_2',
+      sessionSecret: 'secret-ipad-2',
+    }).room;
+    room = markTeamReady(room, 'team_2', 'secret-ipad-2', true).room;
+
+    room = claimTeam(room, {
+      teamId: 'team_3',
+      sessionSecret: 'secret-ipad-3',
+    }).room;
+    room = markTeamReady(room, 'team_3', 'secret-ipad-3', true).room;
+
+    expect(room.teams.team_1.ready).toBe(true);
+    expect(room.teams.team_2.ready).toBe(true);
+    expect(room.teams.team_3.ready).toBe(true);
   });
 
   it('3. Quy tắc 2: Thu hoạch đúng chữ cộng 1 điểm, quả lưu vào rổ đội đó; gửi lặp cùng requestId hoặc thu hoạch lại cùng quả không cộng điểm 2 lần', () => {

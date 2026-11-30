@@ -190,9 +190,15 @@ export function claimTeam(rawRoom: RoomState, input: ClaimTeamInput): ClaimTeamR
   const isRestored = team.claimedBySessionHash === callerHash;
   const nextTeams = { ...room.teams };
 
+  // Chỉ giải phóng đội cũ của CHÍNH phiên này nếu đội cũ đó CHƯA bấm "Sẵn sàng" (ready === false)
+  // Đội nào đã được chọn và bấm Sẵn sàng thì được giữ khóa cố định, không bao giờ tự biến mất!
   if (!isRestored && room.status === 'waiting') {
     for (const id of TEAM_IDS) {
-      if (id !== input.teamId && nextTeams[id].claimedBySessionHash === callerHash) {
+      if (
+        id !== input.teamId &&
+        nextTeams[id].claimedBySessionHash === callerHash &&
+        !nextTeams[id].ready
+      ) {
         nextTeams[id] = {
           ...nextTeams[id],
           claimedBySessionHash: null,

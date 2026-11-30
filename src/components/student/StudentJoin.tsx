@@ -194,14 +194,18 @@ export const StudentJoin: React.FC<StudentJoinProps> = ({
             const isLockedByOther =
               Boolean(team.claimedBySessionHash) &&
               team.claimedBySessionHash !== mySessionHash;
+            // Nếu máy của bé đã bấm Sẵn sàng ở đội của mình rồi thì khóa không cho bấm nhảy sang đội khác nữa
+            const iAmAlreadyReady = Boolean(myTeam?.ready);
+            const isCardDisabled = isLockedByOther || (iAmAlreadyReady && !isMine);
 
             return (
               <button
                 key={id}
                 type="button"
                 data-testid={`select-team-${id}`}
-                disabled={isLockedByOther}
+                disabled={isCardDisabled}
                 onClick={() => {
+                  if (isCardDisabled || isMine) return;
                   soundService.setRole('student-ipad');
                   soundService.unlockAudio(false);
                   onSelectTeam(id);
@@ -212,21 +216,27 @@ export const StudentJoin: React.FC<StudentJoinProps> = ({
                   isMine
                     ? 'ring-4 ring-emerald-500 scale-[1.02] shadow-2xl'
                     : isLockedByOther
-                    ? 'opacity-55 grayscale-[30%] cursor-not-allowed'
+                    ? 'opacity-60 grayscale-[25%] cursor-not-allowed'
+                    : iAmAlreadyReady
+                    ? 'opacity-50 cursor-not-allowed'
                     : 'hover:scale-[1.01] shadow-lg cursor-pointer'
                 }`}
               >
                 {isLockedByOther && (
-                  <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1">
+                  <div
+                    className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-white text-xs font-extrabold flex items-center gap-1 shadow ${
+                      team.ready ? 'bg-emerald-700' : 'bg-slate-800'
+                    }`}
+                  >
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Đã có đội chọn</span>
+                    <span>{team.ready ? 'Đội bạn đã Sẵn sàng' : 'Đã có đội chọn'}</span>
                   </div>
                 )}
 
                 {isMine && (
                   <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center gap-1 shadow">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Đội của bé</span>
+                    <span>{team.ready ? 'Đội của bé (Đã Sẵn sàng)' : 'Đội của bé'}</span>
                   </div>
                 )}
 
@@ -240,7 +250,7 @@ export const StudentJoin: React.FC<StudentJoinProps> = ({
                 <div className="my-3 inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white border-2 border-amber-300 shadow-xs">
                   <span className="text-sm font-extrabold text-slate-700">Tìm chữ</span>
                   <span className="w-11 h-11 rounded-xl bg-amber-100 border-2 border-amber-400 inline-flex items-center justify-center">
-                    <svg viewBox="25 25 50 55" className="w-8 h-8">
+                    <svg viewBox="22 20 56 58" className="w-8 h-8">
                       <LetterVectorGlyph
                         letter={team.targetLetter}
                         letterStyle={room.options.letterStyle}
@@ -254,14 +264,18 @@ export const StudentJoin: React.FC<StudentJoinProps> = ({
                     isMine
                       ? 'bg-emerald-600 text-white'
                       : isLockedByOther
-                      ? 'bg-slate-300 text-slate-600'
+                      ? 'bg-slate-300 text-slate-700'
                       : `${team.badgeBgClass} text-white`
                   }`}
                 >
                   {isMine
-                    ? 'ĐÃ CHỌN ✓'
+                    ? team.ready
+                      ? 'ĐÃ SẴN SÀNG ✓'
+                      : 'ĐÃ CHỌN ✓'
                     : isLockedByOther
-                    ? 'ĐÃ KHÓA'
+                    ? team.ready
+                      ? 'ĐÃ SẴN SÀNG (KHÓA)'
+                      : 'ĐÃ CÓ NGƯỜI CHỌN'
                     : `CHỌN ${team.name.toUpperCase()}`}
                 </div>
               </button>

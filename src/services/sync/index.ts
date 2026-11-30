@@ -3,8 +3,8 @@ import { LocalServerAdapter } from './localAdapter';
 import { SupabaseAdapter } from './supabaseAdapter';
 import { GameSyncAdapter } from './types';
 
-const STUDENT_SESSION_SECRET_KEY = 'vuon_tao_student_secret_v1';
-const STUDENT_ACTIVE_CLAIM_KEY = 'vuon_tao_student_claim_v1';
+const STUDENT_SESSION_SECRET_KEY = 'vuon_tao_student_secret_v2';
+const STUDENT_ACTIVE_CLAIM_KEY = 'vuon_tao_student_claim_v2';
 
 let adapterInstance: GameSyncAdapter | null = null;
 
@@ -23,25 +23,38 @@ export function getSyncAdapter(): GameSyncAdapter {
 }
 
 /**
- * Quy tắc 6: Lấy hoặc tạo mã khôi phục phiên bí mật của thiết bị học sinh.
- * Nếu trên URL có ?simTeam=team_X (chế độ mở tab mô phỏng nhanh cho cô giáo test 3 đội trên cùng trình duyệt),
- * sinh secret riêng theo tab simTeam để 3 tab trên cùng máy đóng vai 3 iPad độc lập.
+ * Lấy storage riêng biệt cho từng Tab/Thiết bị:
+ * Dùng `sessionStorage` làm mặc định để mỗi tab trình duyệt (khi mở nhiều tab trên cùng 1 máy hoặc 3 iPad khác nhau)
+ * có một mã phiên (sessionSecret) hoàn toàn ĐỘC LẬP, không bao giờ xảy ra hiện tượng Tab 2 chọn Đội 2 làm Tab 1 bị mất Đội 1!
+ * Vẫn giữ nguyên phiên khi F5 tải lại trang trong cùng tab/iPad đó.
  */
+function getTabScopedStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return window.localStorage;
+  }
+}
+
 export function getOrCreateStudentSessionSecret(simTeamKey?: string): string {
-  if (typeof window === 'undefined') return 'server_test_secret';
+  const store = getTabScopedStorage();
+  if (!store) return 'server_test_secret';
 
   const storageKey = simTeamKey
     ? `${STUDENT_SESSION_SECRET_KEY}_${simTeamKey}`
     : STUDENT_SESSION_SECRET_KEY;
 
-  let secret = localStorage.getItem(storageKey);
+  let secret = store.getItem(storageKey);
   if (!secret) {
     const randomPart =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
-        : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        : `${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random()
+            .toString(36)
+            .slice(2)}`;
     secret = `stu_sec_${randomPart}`;
-    localStorage.setItem(storageKey, secret);
+    store.setItem(storageKey, secret);
   }
   return secret;
 }
@@ -52,16 +65,18 @@ export interface SavedStudentClaim {
 }
 
 export function saveStudentClaim(claim: SavedStudentClaim, simTeamKey?: string): void {
-  if (typeof window === 'undefined') return;
+  const store = getTabScopedStorage();
+  if (!store) return;
   const key = simTeamKey ? `${STUDENT_ACTIVE_CLAIM_KEY}_${simTeamKey}` : STUDENT_ACTIVE_CLAIM_KEY;
-  localStorage.setItem(key, JSON.stringify(claim));
+  store.setItem(key, JSON.stringify(claim));
 }
 
 export function loadSavedStudentClaim(simTeamKey?: string): SavedStudentClaim | null {
-  if (typeof window === 'undefined') return null;
+  const store = getTabScopedStorage();
+  if (!store) return null;
   const key = simTeamKey ? `${STUDENT_ACTIVE_CLAIM_KEY}_${simTeamKey}` : STUDENT_ACTIVE_CLAIM_KEY;
   try {
-    const raw = localStorage.getItem(key);
+    const raw = store.getItem(key);
     return raw ? (JSON.parse(raw) as SavedStudentClaim) : null;
   } catch {
     return null;
@@ -69,7 +84,8 @@ export function loadSavedStudentClaim(simTeamKey?: string): SavedStudentClaim | 
 }
 
 export function clearSavedStudentClaim(simTeamKey?: string): void {
-  if (typeof window === 'undefined') return;
+  const store = getTabScopedStorage();
+  if (!store) return;
   const key = simTeamKey ? `${STUDENT_ACTIVE_CLAIM_KEY}_${simTeamKey}` : STUDENT_ACTIVE_CLAIM_KEY;
-  localStorage.removeItem(key);
+  store.removeItem(key);
 }
