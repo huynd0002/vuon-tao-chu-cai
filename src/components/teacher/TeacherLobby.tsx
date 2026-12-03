@@ -9,7 +9,8 @@ import {
   CheckCircle2,
   Wifi,
   LogOut,
-  Type,
+  Music,
+  RotateCcw,
 } from 'lucide-react';
 import { RoomState, TeamId } from '../../types/game';
 import { TEAM_IDS } from '../../core/constants';
@@ -22,6 +23,7 @@ interface TeacherLobbyProps {
   room: RoomState;
   onEnterStage: () => void;
   onReleaseTeam: (teamId: TeamId) => void;
+  onResetAllTeams: () => void;
   onCreateNewRoom: () => void;
   onToggleLetterStyle: () => void;
   onLogout: () => void;
@@ -31,12 +33,13 @@ export const TeacherLobby: React.FC<TeacherLobbyProps> = ({
   room,
   onEnterStage,
   onReleaseTeam,
+  onResetAllTeams,
   onCreateNewRoom,
-  onToggleLetterStyle,
   onLogout,
 }) => {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [audioTested, setAudioTested] = useState(false);
+  const [bgMusic, setBgMusic] = useState(soundService.isBgMusicEnabled());
   const [releaseTarget, setReleaseTarget] = useState<TeamId | null>(null);
 
   const studentJoinUrl =
@@ -100,6 +103,38 @@ export const TeacherLobby: React.FC<TeacherLobbyProps> = ({
             <Volume2 className="w-4 h-4" />
             <span>{audioTested ? 'Đã thử tiếng TV ✓' : 'Thử tiếng TV'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const next = !bgMusic;
+              soundService.setRole('teacher-tv');
+              soundService.setBgMusicEnabled(next);
+              setBgMusic(next);
+            }}
+            className={`min-h-[44px] px-3.5 rounded-xl font-bold text-sm flex items-center gap-1.5 border-2 transition cursor-pointer ${
+              bgMusic
+                ? 'bg-sky-600 border-sky-700 text-white'
+                : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <Music className="w-4 h-4" />
+            <span>Nhạc nền: {bgMusic ? 'Bật' : 'Tắt'}</span>
+          </button>
+
+          {claimedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.playResetEffect();
+                onResetAllTeams();
+              }}
+              className="min-h-[44px] px-3.5 rounded-xl font-bold text-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Reset chọn đội</span>
+            </button>
+          )}
 
           <button
             type="button"

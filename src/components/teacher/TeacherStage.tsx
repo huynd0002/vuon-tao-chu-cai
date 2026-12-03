@@ -367,8 +367,8 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
       {/* Cảnh nền vườn sinh động nhẹ (tia nắng, mây trôi, bướm bay) */}
       <OrchardAmbientVfx reduceMotion={room.options.reduceMotion} />
 
-      {/* Thanh trên cùng gọn gàng: Bên trái Mã phòng + Đèn báo kết nối 3 máy học sinh, Bên phải Nút Menu góc */}
-      <header className="relative z-30 max-w-[1600px] w-full mx-auto px-3 pt-2 flex items-center justify-between gap-2">
+      {/* Thanh trên cùng gọn gàng: luôn nằm ở z-50 để nút Menu & Bảng xếp hạng luôn bấm được mọi lúc */}
+      <header className="relative z-50 max-w-[1600px] w-full mx-auto px-3 pt-2 flex items-center justify-between gap-2">
         {/* Góc trái: Mã phòng & Hiệu ứng báo hiệu tình trạng kết nối của Máy Cô và 3 Máy Học Sinh */}
         <div className="flex flex-wrap items-center gap-2 bg-white/95 px-3.5 py-1.5 rounded-2xl shadow-md border-2 border-amber-300">
           <span className="text-base md:text-xl font-black text-emerald-800">
@@ -753,7 +753,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
 
       {/* Yêu cầu 8: BẢNG XẾP HẠNG BỤC CHIẾN THẮNG 1 - 2 - 3 KHI CÔ BẤM NÚT "BẢNG XẾP HẠNG" */}
       {showPodiumModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-gradient-to-b from-amber-50 via-white to-sky-50 rounded-3xl max-w-4xl w-full p-6 md:p-8 text-center shadow-[0_0_70px_rgba(250,204,21,0.85)] border-4 border-amber-400 animate-bounce-pop">
             <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-amber-200 border-2 border-amber-400 text-amber-950 font-black text-sm md:text-base mb-2 shadow-xs">
               <Trophy className="w-5 h-5 text-amber-700" />

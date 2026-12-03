@@ -160,7 +160,7 @@ export const App: React.FC = () => {
     };
   }, [room?.roomCode, adapter]);
 
-  // 4. Quy tắc 7: Nếu cô giải phóng đội mà máy học sinh này đang giữ, đưa máy học sinh về màn chọn lại đội
+  // 4. Quy tắc 7 & Reset chọn lại đội: Nếu cô giải phóng đội hoặc bấm Reset, đưa máy học sinh về màn chọn lại đội
   useEffect(() => {
     if (role !== 'student' || !room || !claimedTeamId) return;
     const myHash = hashSessionSecret(studentSecret);
@@ -168,7 +168,11 @@ export const App: React.FC = () => {
     if (currentHolder !== myHash) {
       setClaimedTeamId(null);
       clearSavedStudentClaim(simTeamParam || undefined);
-      setStudentError('Cô giáo vừa giải phóng đội. Bé hãy chọn lại đội nhé!');
+      setStudentError(
+        room.status === 'waiting'
+          ? 'Cô giáo vừa Reset trò chơi! Bé hãy chọn lại đội của mình nhé!'
+          : 'Cô giáo vừa giải phóng đội. Bé hãy chọn lại đội nhé!'
+      );
     }
   }, [role, room, claimedTeamId, studentSecret, simTeamParam]);
 
@@ -225,7 +229,18 @@ export const App: React.FC = () => {
       startImmediately,
       resetTeamClaims
     );
-    if (updated) setRoom(updated);
+    if (updated) {
+      setRoom(updated);
+      return;
+    }
+    // Dự phòng an toàn: nếu phòng không phản hồi trên server, khởi tạo phòng mới tinh
+    if (teacherSession) {
+      const created = await adapter.createRoom(teacherSession.teacherId);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(ACTIVE_TEACHER_ROOM_KEY, created.roomCode);
+      }
+      setRoom(created);
+    }
   };
 
   const handleEndRoom = async () => {
@@ -444,6 +459,7 @@ export const App: React.FC = () => {
           room={room}
           onEnterStage={handleEnterStage}
           onReleaseTeam={handleReleaseTeam}
+          onResetAllTeams={() => handleResetRound(false, true)}
           onCreateNewRoom={handleCreateNewRoom}
           onToggleLetterStyle={handleToggleLetterStyle}
           onLogout={async () => {

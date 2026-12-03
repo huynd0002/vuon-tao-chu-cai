@@ -164,7 +164,8 @@ export class LocalServerAdapter implements GameSyncAdapter {
         if (data.ok && data.room) {
           return this.saveFallbackRoom(data.room);
         }
-        return this.loadFallbackRoom(cleanCode);
+        // Khi đang kết nối server thực tế và server báo phòng không tồn tại, không dùng phòng cũ đã chết trong localStorage
+        return null;
       } catch {
         return this.loadFallbackRoom(cleanCode);
       }

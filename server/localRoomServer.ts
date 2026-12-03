@@ -263,8 +263,16 @@ export function createApiMiddleware(store: InMemoryRoomStore = globalRoomStore) 
 
       if (req.method === 'POST' && pathname === '/api/rooms/control') {
         const body = await readJsonBody(req);
-        const roomCode = String(body.roomCode || '');
+        const roomCode = String(body.roomCode || '').trim().toUpperCase();
         const action = String(body.action || '');
+
+        // Nếu server vừa khởi động lại và phòng không còn trong RAM khi cô bấm Reset, tự tạo lại phòng mới cùng mã phòng đó
+        if (action === 'reset_round' && roomCode && !store.getRoom(roomCode)) {
+          const recreated = store.createRoom('teacher_local', roomCode);
+          sendJson(res, 200, { ok: true, room: recreated });
+          return;
+        }
+
         const updated = store.updateRoom(roomCode, (room) => {
           switch (action) {
             case 'enter_stage':

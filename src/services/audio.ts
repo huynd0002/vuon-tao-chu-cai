@@ -5,19 +5,49 @@ export type DeviceSoundRole = 'teacher-tv' | 'student-ipad';
 
 /**
  * SoundService:
- * - Nhạc nền: Phát file `nhacnen.mp3` (lặp vô hạn, có thể bật/tắt độc lập trong Menu).
+ * - Nhạc nền: Phát file `nhacnen.mp3` (MỞ SẴN mặc định khi vào game, lặp vô hạn, có thể bật/tắt bất cứ lúc nào trong Menu).
  * - Âm hiệu ứng (SFX): Tổng hợp tức thì qua Web Audio API, không dùng giọng đọc TTS.
  */
 class SoundService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private volume = 0.85;
-  private bgMusicEnabled = false;
+  private bgMusicEnabled = true; // Mở sẵn nhạc nền khi vào game
   private bgAudio: HTMLAudioElement | null = null;
   private role: DeviceSoundRole = 'teacher-tv';
+  private unlockListenersBound = false;
+
+  constructor() {
+    this.bindFirstGestureAutoplay();
+  }
+
+  private bindFirstGestureAutoplay(): void {
+    if (typeof window === 'undefined' || this.unlockListenersBound) return;
+    this.unlockListenersBound = true;
+
+    const handleFirstGesture = () => {
+      if (this.bgMusicEnabled) {
+        this.startBgMusic();
+      }
+      // Giữ listener đến khi audio thực sự phát được (tránh trường hợp trình duyệt từ chối lần đầu)
+      if (this.bgAudio && !this.bgAudio.paused) {
+        window.removeEventListener('pointerdown', handleFirstGesture);
+        window.removeEventListener('keydown', handleFirstGesture);
+      }
+    };
+
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+  }
 
   setRole(role: DeviceSoundRole): void {
     this.role = role;
+    if (this.bgAudio) {
+      this.bgAudio.volume = this.computeBgVolume();
+    }
+    if (this.bgMusicEnabled) {
+      this.startBgMusic();
+    }
   }
 
   private getContext(): AudioContext | null {
@@ -39,8 +69,7 @@ class SoundService {
     if (!this.bgAudio) {
       const audio = new Audio(getAssetUrl('nhacnen.mp3'));
       audio.loop = true;
-      // preload='none' để không tải trước file 9MB khi chưa bật Nhạc nền, giúp PC & iPad vào game tức thì
-      audio.preload = 'none';
+      audio.preload = 'metadata';
       audio.volume = this.computeBgVolume();
       this.bgAudio = audio;
     }
@@ -49,12 +78,12 @@ class SoundService {
 
   private computeBgVolume(): number {
     // Giữ nhạc nền êm dịu để các hiệu ứng âm thanh khi hái táo vẫn nghe rõ ràng
-    const roleFactor = this.role === 'student-ipad' ? 0.3 : 0.42;
+    const roleFactor = this.role === 'student-ipad' ? 0.25 : 0.4;
     return Math.max(0, Math.min(1, this.volume * roleFactor));
   }
 
   /**
-   * Mở khóa âm thanh trên Safari iPad khi chạm nút "Sẵn sàng" hoặc khi cô bấm "Thử tiếng"
+   * Mở khóa âm thanh trên Safari iPad khi chạm nút "Sẵn sàng" hoặc khi cô bấm "Thử tiếng" / "Vào Vườn Táo"
    */
   unlockAudio(playTestTone = false): void {
     const ctx = this.getContext();
@@ -76,7 +105,6 @@ class SoundService {
       }
     }
 
-    // Nếu nhạc nền đang được bật thì đảm bảo phát mượt sau thao tác chạm đầu tiên
     if (this.bgMusicEnabled) {
       this.startBgMusic();
     }
@@ -222,8 +250,9 @@ class SoundService {
     const audio = this.getBgAudio();
     if (!audio) return;
     audio.volume = this.computeBgVolume();
+    if (!audio.paused) return;
     audio.play().catch(() => {
-      // Trình duyệt có thể yêu cầu 1 thao tác chạm trước khi phát audio
+      // Nếu trình duyệt chặn autoplay trước khi chạm, listener pointerdown sẽ tự kích hoạt ngay khi có thao tác chạm đầu tiên
     });
   }
 
