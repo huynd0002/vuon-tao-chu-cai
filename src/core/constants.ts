@@ -1,4 +1,4 @@
-import { TeamId, TeamState, LetterTarget } from '../types/game';
+import { TeamId, TeamState, LetterTarget, MascotId } from '../types/game';
 
 export const TEAM_IDS: TeamId[] = ['team_1', 'team_2', 'team_3'];
 
@@ -11,7 +11,7 @@ export interface TeamConfig {
   id: TeamId;
   name: string;
   shortName: string;
-  mascot: 'rabbit' | 'bear' | 'cat';
+  mascot: MascotId;
   targetLetter: LetterTarget;
   accentColor: string;
   bgLightClass: string;
@@ -23,39 +23,39 @@ export interface TeamConfig {
 export const TEAM_CONFIGS: Record<TeamId, TeamConfig> = {
   team_1: {
     id: 'team_1',
-    name: 'Đội Thỏ',
-    shortName: 'Thỏ',
-    mascot: 'rabbit',
+    name: 'Đội Hoa Sen',
+    shortName: 'Hoa Sen',
+    mascot: 'lotus',
     targetLetter: 'i',
-    accentColor: '#e11d48',
-    bgLightClass: 'bg-rose-50',
-    borderClass: 'border-rose-400',
-    textClass: 'text-rose-800',
-    badgeBgClass: 'bg-rose-600',
+    accentColor: '#ec4899',
+    bgLightClass: 'bg-pink-50',
+    borderClass: 'border-pink-400',
+    textClass: 'text-pink-800',
+    badgeBgClass: 'bg-pink-600',
   },
   team_2: {
     id: 'team_2',
-    name: 'Đội Gấu',
-    shortName: 'Gấu',
-    mascot: 'bear',
+    name: 'Đội Hoa Hồng',
+    shortName: 'Hoa Hồng',
+    mascot: 'rose',
     targetLetter: 't',
+    accentColor: '#dc2626',
+    bgLightClass: 'bg-rose-50',
+    borderClass: 'border-rose-500',
+    textClass: 'text-rose-800',
+    badgeBgClass: 'bg-rose-600',
+  },
+  team_3: {
+    id: 'team_3',
+    name: 'Đội Hoa Cúc',
+    shortName: 'Hoa Cúc',
+    mascot: 'daisy',
+    targetLetter: 'c',
     accentColor: '#d97706',
     bgLightClass: 'bg-amber-50',
     borderClass: 'border-amber-400',
     textClass: 'text-amber-900',
     badgeBgClass: 'bg-amber-500',
-  },
-  team_3: {
-    id: 'team_3',
-    name: 'Đội Mèo',
-    shortName: 'Mèo',
-    mascot: 'cat',
-    targetLetter: 'c',
-    accentColor: '#7c3aed',
-    bgLightClass: 'bg-purple-50',
-    borderClass: 'border-purple-400',
-    textClass: 'text-purple-900',
-    badgeBgClass: 'bg-purple-600',
   },
 };
 

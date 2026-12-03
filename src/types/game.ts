@@ -2,7 +2,7 @@ export type LetterTarget = 'i' | 't' | 'c';
 
 export type TeamId = 'team_1' | 'team_2' | 'team_3';
 
-export type MascotId = 'rabbit' | 'bear' | 'cat';
+export type MascotId = 'lotus' | 'rose' | 'daisy';
 
 export type RoomStatus =
   | 'waiting'
@@ -31,7 +31,7 @@ export interface TeamState {
   id: TeamId;
   name: string;
   shortName: string;
-  mascot: 'rabbit' | 'bear' | 'cat';
+  mascot: MascotId;
   targetLetter: LetterTarget;
   accentColor: string;
   bgLightClass: string;

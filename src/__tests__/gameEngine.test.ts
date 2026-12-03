@@ -24,9 +24,15 @@ describe('Vườn táo chữ cái (i, t, c) — Core Game Engine (9 Quy tắc b�
     expect(room.status).toBe('waiting');
     expect(room.apples).toHaveLength(30);
 
-    // Đúng 3 đội cố định: Đội 1 = i, Đội 2 = t, Đội 3 = c
+    // Đúng 3 đội cố định: Đội Hoa Sen = i, Đội Hoa Hồng = t, Đội Hoa Cúc = c
+    expect(room.teams.team_1.name).toBe('Đội Hoa Sen');
+    expect(room.teams.team_1.mascot).toBe('lotus');
     expect(room.teams.team_1.targetLetter).toBe('i');
+    expect(room.teams.team_2.name).toBe('Đội Hoa Hồng');
+    expect(room.teams.team_2.mascot).toBe('rose');
     expect(room.teams.team_2.targetLetter).toBe('t');
+    expect(room.teams.team_3.name).toBe('Đội Hoa Cúc');
+    expect(room.teams.team_3.mascot).toBe('daisy');
     expect(room.teams.team_3.targetLetter).toBe('c');
 
     // Tổng 10 quả mỗi chữ

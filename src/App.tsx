@@ -333,28 +333,28 @@ export const App: React.FC = () => {
           </p>
         </header>
 
-        {/* Minh họa 3 quả táo i, t, c và 3 linh vật */}
+        {/* Minh họa 3 quả táo i, t, c và 3 đội hoa (Hoa Sen, Hoa Hồng, Hoa Cúc) */}
         <div className="max-w-4xl w-full mx-auto my-6">
           <div className="flex items-center justify-center gap-4 md:gap-8 mb-6">
             <div className="flex flex-col items-center">
               <AppleSvg letter="i" sizeClass="w-16 h-16 md:w-20 md:h-20" />
-              <div className="mt-1 flex items-center gap-1 text-xs md:text-sm font-black text-rose-700 bg-white/90 px-2.5 py-0.5 rounded-full shadow-2xs">
-                <MascotBadge mascot="rabbit" size="sm" />
-                <span>Đội Thỏ • i</span>
+              <div className="mt-1 flex items-center gap-1.5 text-xs md:text-sm font-black text-pink-800 bg-white/95 px-3 py-0.5 rounded-full shadow-xs border border-pink-300">
+                <MascotBadge mascot="lotus" size="sm" />
+                <span>Hoa Sen • i</span>
               </div>
             </div>
             <div className="flex flex-col items-center">
               <AppleSvg letter="t" sizeClass="w-16 h-16 md:w-20 md:h-20" />
-              <div className="mt-1 flex items-center gap-1 text-xs md:text-sm font-black text-amber-800 bg-white/90 px-2.5 py-0.5 rounded-full shadow-2xs">
-                <MascotBadge mascot="bear" size="sm" />
-                <span>Đội Gấu • t</span>
+              <div className="mt-1 flex items-center gap-1.5 text-xs md:text-sm font-black text-rose-800 bg-white/95 px-3 py-0.5 rounded-full shadow-xs border border-rose-300">
+                <MascotBadge mascot="rose" size="sm" />
+                <span>Hoa Hồng • t</span>
               </div>
             </div>
             <div className="flex flex-col items-center">
               <AppleSvg letter="c" sizeClass="w-16 h-16 md:w-20 md:h-20" />
-              <div className="mt-1 flex items-center gap-1 text-xs md:text-sm font-black text-purple-800 bg-white/90 px-2.5 py-0.5 rounded-full shadow-2xs">
-                <MascotBadge mascot="cat" size="sm" />
-                <span>Đội Mèo • c</span>
+              <div className="mt-1 flex items-center gap-1.5 text-xs md:text-sm font-black text-amber-900 bg-white/95 px-3 py-0.5 rounded-full shadow-xs border border-amber-300">
+                <MascotBadge mascot="daisy" size="sm" />
+                <span>Hoa Cúc • c</span>
               </div>
             </div>
           </div>
@@ -375,7 +375,7 @@ export const App: React.FC = () => {
                 HỌC SINH (iPad)
               </h2>
               <p className="text-sm font-semibold text-slate-600 mb-5">
-                Dành cho 3 máy tính bảng của 3 đội (Đội Thỏ, Đội Gấu, Đội Mèo)
+                Dành cho 3 máy tính bảng của 3 đội (Hoa Sen, Hoa Hồng, Hoa Cúc)
               </p>
               <span className="w-full min-h-[56px] rounded-2xl bg-amber-500 group-hover:bg-amber-600 text-white font-black text-xl flex items-center justify-center shadow-md">
                 VÀO HÁI TÁO →

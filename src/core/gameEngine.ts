@@ -42,11 +42,30 @@ export function sanitizeRoomStateLetters(room: RoomState): RoomState {
 
   const nextTeams = { ...room.teams };
   for (const id of TEAM_IDS) {
-    const expectedLetter = TEAM_CONFIGS[id].targetLetter;
-    if (nextTeams[id] && nextTeams[id].targetLetter !== expectedLetter) {
+    const cfg = TEAM_CONFIGS[id];
+    const current = nextTeams[id];
+    if (
+      current &&
+      (current.targetLetter !== cfg.targetLetter ||
+        current.name !== cfg.name ||
+        current.shortName !== cfg.shortName ||
+        current.mascot !== cfg.mascot ||
+        current.bgLightClass !== cfg.bgLightClass ||
+        current.borderClass !== cfg.borderClass ||
+        current.textClass !== cfg.textClass ||
+        current.badgeBgClass !== cfg.badgeBgClass)
+    ) {
       nextTeams[id] = {
-        ...nextTeams[id],
-        targetLetter: expectedLetter,
+        ...current,
+        name: cfg.name,
+        shortName: cfg.shortName,
+        mascot: cfg.mascot,
+        targetLetter: cfg.targetLetter,
+        accentColor: cfg.accentColor,
+        bgLightClass: cfg.bgLightClass,
+        borderClass: cfg.borderClass,
+        textClass: cfg.textClass,
+        badgeBgClass: cfg.badgeBgClass,
       };
       changed = true;
     }
