@@ -56,8 +56,9 @@ const server = createServer((req, res) => {
     res.setHeader('Content-Type', contentType);
     res.setHeader('Accept-Ranges', 'bytes');
 
-    // Tối ưu Cache HTTP để PC & iPad tải lại cực nhanh (index.html luôn kiểm tra bản mới)
-    if (ext === '.html') {
+    // Tối ưu Cache HTTP: ảnh & nhạc nền + JS/CSS có ?v= cache 24h; index.html & JS/CSS không có ?v= luôn kiểm tra bản mới
+    const hasVersionQuery = parsed.searchParams.has('v');
+    if (ext === '.html' || ((ext === '.js' || ext === '.css') && !hasVersionQuery)) {
       res.setHeader('Cache-Control', 'no-cache');
     } else if (pathname.startsWith('/assets/')) {
       res.setHeader('Cache-Control', 'public, max-age=86400');

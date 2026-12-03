@@ -25,10 +25,13 @@ function localOrchardSyncPlugin(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html) {
+        const buildTag = Date.now().toString(36);
         return html
           .replace(/<script>[\s\S]*?document\.write[\s\S]*?<\/script>/g, '')
           .replace(/type="module"\s+crossorigin/g, 'defer')
-          .replace(/crossorigin\s+href=/g, 'href=');
+          .replace(/crossorigin\s+href=/g, 'href=')
+          .replace(/src="\.\/assets\/app\.js"/g, `src="./assets/app.js?v=${buildTag}"`)
+          .replace(/href="\.\/assets\/style\.css"/g, `href="./assets/style.css?v=${buildTag}"`);
       },
     },
   };
