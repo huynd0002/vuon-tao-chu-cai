@@ -1,18 +1,20 @@
 import { LetterTarget } from '../types/game';
+import { getAssetUrl } from '../core/assetUrl';
 
 export type DeviceSoundRole = 'teacher-tv' | 'student-ipad';
 
 /**
- * SoundService: Chỉ sử dụng nhạc nền (background music) và hiệu ứng âm thanh (SFX) tổng hợp qua Web Audio API.
- * Đã xóa hoàn toàn mọi âm thanh giọng đọc (speechSynthesis / TTS) theo yêu cầu.
+ * SoundService:
+ * - Nhạc nền: Phát file `nhacnen.mp3` (lặp vô hạn, có thể bật/tắt độc lập trong Menu).
+ * - Âm hiệu ứng (SFX): Tổng hợp tức thì qua Web Audio API, không dùng giọng đọc TTS.
  */
 class SoundService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private volume = 0.85;
   private bgMusicEnabled = false;
+  private bgAudio: HTMLAudioElement | null = null;
   private role: DeviceSoundRole = 'teacher-tv';
-  private bgTimer: ReturnType<typeof setInterval> | null = null;
 
   setRole(role: DeviceSoundRole): void {
     this.role = role;
@@ -32,37 +34,55 @@ class SoundService {
     return this.ctx;
   }
 
+  private getBgAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+    if (!this.bgAudio) {
+      const audio = new Audio(getAssetUrl('nhacnen.mp3'));
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = this.computeBgVolume();
+      this.bgAudio = audio;
+    }
+    return this.bgAudio;
+  }
+
+  private computeBgVolume(): number {
+    // Giữ nhạc nền êm dịu để các hiệu ứng âm thanh khi hái táo vẫn nghe rõ ràng
+    const roleFactor = this.role === 'student-ipad' ? 0.3 : 0.42;
+    return Math.max(0, Math.min(1, this.volume * roleFactor));
+  }
+
   /**
    * Mở khóa âm thanh trên Safari iPad khi chạm nút "Sẵn sàng" hoặc khi cô bấm "Thử tiếng"
    */
   unlockAudio(playTestTone = false): void {
     const ctx = this.getContext();
-    if (!ctx) return;
+    if (ctx) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.value = playTestTone && !this.muted ? 0.16 * this.volume : 0.0001;
+      osc.frequency.value = 523.25; // C5
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (playTestTone ? 0.16 : 0.02));
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = playTestTone && !this.muted ? 0.16 * this.volume : 0.0001;
-    osc.frequency.value = 523.25; // C5
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + (playTestTone ? 0.16 : 0.02));
+      if (playTestTone && !this.muted) {
+        setTimeout(() => {
+          this.playNote(659.25, 0.14, 'sine', 0.18);
+          setTimeout(() => this.playNote(783.99, 0.22, 'sine', 0.22), 110);
+        }, 110);
+      }
+    }
 
-    if (playTestTone && !this.muted) {
-      setTimeout(() => {
-        this.playNote(659.25, 0.14, 'sine', 0.18);
-        setTimeout(() => this.playNote(783.99, 0.22, 'sine', 0.22), 110);
-      }, 110);
+    // Nếu nhạc nền đang được bật thì đảm bảo phát mượt sau thao tác chạm đầu tiên
+    if (this.bgMusicEnabled) {
+      this.startBgMusic();
     }
   }
 
   setMuted(muted: boolean): void {
     this.muted = muted;
-    if (muted) {
-      this.stopBgLoop();
-    } else if (this.bgMusicEnabled) {
-      this.startBgLoop();
-    }
   }
 
   isMuted(): boolean {
@@ -71,6 +91,9 @@ class SoundService {
 
   setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
+    if (this.bgAudio) {
+      this.bgAudio.volume = this.computeBgVolume();
+    }
   }
 
   getVolume(): number {
@@ -79,10 +102,10 @@ class SoundService {
 
   setBgMusicEnabled(enabled: boolean): void {
     this.bgMusicEnabled = enabled;
-    if (enabled && !this.muted) {
-      this.startBgLoop();
+    if (enabled) {
+      this.startBgMusic();
     } else {
-      this.stopBgLoop();
+      this.stopBgMusic();
     }
   }
 
@@ -131,7 +154,7 @@ class SoundService {
   }
 
   /**
-   * 2. Hái đúng vào giỏ: Tiếng "ting-ling" lấp lánh (không phát giọng đọc)
+   * 2. Hái đúng vào giỏ: Tiếng "ting-ling" lấp lánh
    */
   playHarvestCorrect(_letter?: LetterTarget): void {
     this.playNote(587.33, 0.11, 'triangle', 0.22, 0); // D5
@@ -140,7 +163,7 @@ class SoundService {
   }
 
   /**
-   * 3. Chọn nhầm chữ: Hiệu ứng âm "boing" trầm nhẹ (không phát giọng đọc)
+   * 3. Chọn nhầm chữ: Hiệu ứng âm "boing" trầm nhẹ
    */
   playHarvestWrong(_targetLetter?: LetterTarget): void {
     this.playNote(349.23, 0.13, 'sine', 0.16, 0);
@@ -194,24 +217,18 @@ class SoundService {
     }
   }
 
-  private startBgLoop(): void {
-    this.stopBgLoop();
-    if (this.muted || !this.bgMusicEnabled) return;
-    const pentatonic = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-    let step = 0;
-    this.bgTimer = setInterval(() => {
-      if (this.muted || !this.bgMusicEnabled) return;
-      const freq = pentatonic[step % pentatonic.length];
-      this.playNote(freq, 0.35, 'sine', 0.055, 0);
-      step++;
-    }, 620);
+  private startBgMusic(): void {
+    const audio = this.getBgAudio();
+    if (!audio) return;
+    audio.volume = this.computeBgVolume();
+    audio.play().catch(() => {
+      // Trình duyệt có thể yêu cầu 1 thao tác chạm trước khi phát audio
+    });
   }
 
-  private stopBgLoop(): void {
-    if (this.bgTimer) {
-      clearInterval(this.bgTimer);
-      this.bgTimer = null;
-    }
+  private stopBgMusic(): void {
+    if (!this.bgAudio) return;
+    this.bgAudio.pause();
   }
 }
 

@@ -20,6 +20,9 @@ const MIME_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
 };
 
 const apiMiddleware = createApiMiddleware(globalRoomStore);
@@ -42,7 +45,30 @@ const server = createServer((req, res) => {
     }
 
     const ext = extname(filePath).toLowerCase();
-    res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const fileSize = statSync(filePath).size;
+    const rangeHeader = req.headers.range;
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Accept-Ranges', 'bytes');
+
+    // Hỗ trợ HTTP Range (206 Partial Content) để phát & lặp nhạc nền MP3 mượt trên Safari iPad
+    if (rangeHeader) {
+      const match = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
+      if (match) {
+        const start = parseInt(match[1], 10);
+        const end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
+        if (start < fileSize && end < fileSize && start <= end) {
+          res.statusCode = 206;
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          createReadStream(filePath, { start, end }).pipe(res);
+          return;
+        }
+      }
+    }
+
+    res.setHeader('Content-Length', String(fileSize));
     createReadStream(filePath).pipe(res);
   });
 });
