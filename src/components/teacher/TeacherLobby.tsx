@@ -103,18 +103,6 @@ export const TeacherLobby: React.FC<TeacherLobbyProps> = ({
 
           <button
             type="button"
-            onClick={onToggleLetterStyle}
-            className="min-h-[44px] px-3.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 border border-slate-300 cursor-pointer"
-            title="Đổi kiểu chữ I có gạch chân/đầu hoặc nét thẳng"
-          >
-            <Type className="w-4 h-4" />
-            <span>
-              Mẫu chữ I: {room.options.letterStyle === 'serif-i' ? 'Có gạch đầu-chân' : 'Nét thẳng'}
-            </span>
-          </button>
-
-          <button
-            type="button"
             onClick={onCreateNewRoom}
             className="min-h-[44px] px-3.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 cursor-pointer"
           >
@@ -216,7 +204,7 @@ export const TeacherLobby: React.FC<TeacherLobbyProps> = ({
                         Tìm chữ:
                       </span>
                       <span className="w-10 h-10 rounded-xl bg-amber-100 border-2 border-amber-400 inline-flex items-center justify-center">
-                        <svg viewBox="25 25 50 55" className="w-7 h-7">
+                        <svg viewBox="22 20 56 58" className="w-8 h-8">
                           <LetterVectorGlyph
                             letter={team.targetLetter}
                             letterStyle={room.options.letterStyle}
