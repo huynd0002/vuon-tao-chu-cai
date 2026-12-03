@@ -111,7 +111,30 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
 
   useEffect(() => {
     soundService.setRole('teacher-tv');
+    return () => {
+      soundService.stopBgMusic(true);
+    };
   }, []);
+
+  // Điều khiển nhạc nền theo trạng thái lượt chơi: chỉ lên từ từ (fade-in 3s) khi đếm ngược 3-2-1 và phát suốt lúc chơi
+  const prevStatusForMusicRef = useRef<string>(room.status);
+  useEffect(() => {
+    const prev = prevStatusForMusicRef.current;
+    prevStatusForMusicRef.current = room.status;
+
+    if (room.status === 'countdown') {
+      soundService.fadeInBgMusic(3000, true);
+    } else if (room.status === 'playing') {
+      // Nếu vừa tiếp tục từ tạm dừng hoặc tải lại giữa chừng (không phải nối tiếp từ countdown đang chạy)
+      if (prev !== 'countdown') {
+        soundService.fadeInBgMusic(900, false);
+      }
+    } else if (room.status === 'waiting' || room.status === 'staging') {
+      soundService.stopBgMusic(true);
+    } else if (room.status === 'paused' || room.status === 'paused_by_disconnect') {
+      soundService.stopBgMusic(false);
+    }
+  }, [room.status]);
 
   // Reset tracker khi sang round mới
   useEffect(() => {
@@ -688,6 +711,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
             onClick={() => {
               soundService.setRole('teacher-tv');
               soundService.unlockAudio(false);
+              soundService.fadeInBgMusic(3000, true);
               onStartCountdown();
             }}
             className="min-h-[84px] px-12 py-5 rounded-full bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 active:scale-95 text-white font-black text-3xl md:text-4xl border-6 border-white shadow-[0_15px_50px_rgba(5,150,105,0.75)] flex items-center gap-4 animate-bounce cursor-pointer"

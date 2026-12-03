@@ -77,7 +77,29 @@ export const StudentStage: React.FC<StudentStageProps> = ({
 
   useEffect(() => {
     soundService.setRole('student-ipad');
+    return () => {
+      soundService.stopBgMusic(true);
+    };
   }, []);
+
+  // Đồng bộ nhạc nền trên iPad: chỉ lên từ từ (fade-in 3s) khi bắt đầu đếm ngược 3-2-1 và phát trong lúc chơi
+  const prevStatusForMusicRef = useRef<string>(room.status);
+  useEffect(() => {
+    const prev = prevStatusForMusicRef.current;
+    prevStatusForMusicRef.current = room.status;
+
+    if (room.status === 'countdown') {
+      soundService.fadeInBgMusic(3000, true);
+    } else if (room.status === 'playing') {
+      if (prev !== 'countdown') {
+        soundService.fadeInBgMusic(900, false);
+      }
+    } else if (room.status === 'waiting' || room.status === 'staging') {
+      soundService.stopBgMusic(true);
+    } else if (room.status === 'paused' || room.status === 'paused_by_disconnect') {
+      soundService.stopBgMusic(false);
+    }
+  }, [room.status]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

@@ -5,48 +5,26 @@ export type DeviceSoundRole = 'teacher-tv' | 'student-ipad';
 
 /**
  * SoundService:
- * - Nhạc nền: Phát file `nhacnen.mp3` (MỞ SẴN mặc định khi vào game, lặp vô hạn, có thể bật/tắt bất cứ lúc nào trong Menu).
+ * - Nhạc nền (`nhacnen.mp3`): CHỈ phát khi bắt đầu trò chơi (3-2-1), âm lượng tăng dần từ từ (fade-in 3 giây)
+ *   và duy trì trong lúc chơi; có thể bật/tắt bất cứ lúc nào trong Menu.
  * - Âm hiệu ứng (SFX): Tổng hợp tức thì qua Web Audio API, không dùng giọng đọc TTS.
  */
 class SoundService {
   private ctx: AudioContext | null = null;
   private muted = false;
   private volume = 0.85;
-  private bgMusicEnabled = true; // Mở sẵn nhạc nền khi vào game
+  private bgMusicEnabled = true; // Sẵn sàng phát khi bắt đầu 3-2-1 (không phát trước khi vào lượt)
+  private bgPlaybackAllowed = false; // Chỉ true khi phòng đang ở trạng thái countdown / playing
   private bgAudio: HTMLAudioElement | null = null;
+  private bgPrimed = false;
+  private fadeTimer: ReturnType<typeof setInterval> | null = null;
+  private fadeStartedAt = 0;
   private role: DeviceSoundRole = 'teacher-tv';
-  private unlockListenersBound = false;
-
-  constructor() {
-    this.bindFirstGestureAutoplay();
-  }
-
-  private bindFirstGestureAutoplay(): void {
-    if (typeof window === 'undefined' || this.unlockListenersBound) return;
-    this.unlockListenersBound = true;
-
-    const handleFirstGesture = () => {
-      if (this.bgMusicEnabled) {
-        this.startBgMusic();
-      }
-      // Giữ listener đến khi audio thực sự phát được (tránh trường hợp trình duyệt từ chối lần đầu)
-      if (this.bgAudio && !this.bgAudio.paused) {
-        window.removeEventListener('pointerdown', handleFirstGesture);
-        window.removeEventListener('keydown', handleFirstGesture);
-      }
-    };
-
-    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
-    window.addEventListener('keydown', handleFirstGesture, { passive: true });
-  }
 
   setRole(role: DeviceSoundRole): void {
     this.role = role;
-    if (this.bgAudio) {
+    if (this.bgAudio && !this.fadeTimer) {
       this.bgAudio.volume = this.computeBgVolume();
-    }
-    if (this.bgMusicEnabled) {
-      this.startBgMusic();
     }
   }
 
@@ -70,20 +48,27 @@ class SoundService {
       const audio = new Audio(getAssetUrl('nhacnen.mp3'));
       audio.loop = true;
       audio.preload = 'metadata';
-      audio.volume = this.computeBgVolume();
+      audio.volume = 0;
       this.bgAudio = audio;
     }
     return this.bgAudio;
   }
 
   private computeBgVolume(): number {
-    // Giữ nhạc nền êm dịu để các hiệu ứng âm thanh khi hái táo vẫn nghe rõ ràng
-    const roleFactor = this.role === 'student-ipad' ? 0.25 : 0.4;
+    const roleFactor = this.role === 'student-ipad' ? 0.25 : 0.42;
     return Math.max(0, Math.min(1, this.volume * roleFactor));
   }
 
+  private clearFadeTimer(): void {
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
   /**
-   * Mở khóa âm thanh trên Safari iPad khi chạm nút "Sẵn sàng" hoặc khi cô bấm "Thử tiếng" / "Vào Vườn Táo"
+   * Mở khóa Web Audio & mồi im lặng thẻ <audio> trên Safari iPad trong thao tác chạm ("Sẵn sàng", "Vào Vườn Táo")
+   * KHÔNG phát nhạc nền sớm — chỉ mồi quyền phát để khi 3-2-1 bắt đầu nhạc sẽ lên từ từ mượt mà.
    */
   unlockAudio(playTestTone = false): void {
     const ctx = this.getContext();
@@ -105,8 +90,103 @@ class SoundService {
       }
     }
 
-    if (this.bgMusicEnabled) {
-      this.startBgMusic();
+    // Mồi im lặng HTMLAudioElement trên iPad Safari (chỉ làm 1 lần khi chưa phát)
+    if (!this.bgPrimed && !this.bgPlaybackAllowed) {
+      const audio = this.getBgAudio();
+      if (audio) {
+        this.bgPrimed = true;
+        audio.muted = true;
+        audio.volume = 0;
+        audio
+          .play()
+          .then(() => {
+            if (!this.bgPlaybackAllowed) {
+              audio.pause();
+              audio.currentTime = 0;
+            }
+            audio.muted = false;
+          })
+          .catch(() => {
+            audio.muted = false;
+            this.bgPrimed = false;
+          });
+      }
+    }
+  }
+
+  /**
+   * Bắt đầu phát nhạc nền tăng âm lượng từ từ (fade-in) khi trò chơi đếm ngược 3-2-1 hoặc tiếp tục chơi.
+   */
+  fadeInBgMusic(durationMs = 3000, restartFromBeginning = false): void {
+    this.bgPlaybackAllowed = true;
+    if (!this.bgMusicEnabled) return;
+
+    const audio = this.getBgAudio();
+    if (!audio) return;
+
+    // Tránh giật/khởi động lại 2 lần khi nút BẮT ĐẦU kích hoạt fade-in và server trả về status 'countdown' ngay sau đó (~50-200ms)
+    if (
+      restartFromBeginning &&
+      this.fadeTimer !== null &&
+      Date.now() - this.fadeStartedAt < 1000 &&
+      !audio.paused
+    ) {
+      return;
+    }
+
+    const targetVol = this.computeBgVolume();
+    this.clearFadeTimer();
+    this.fadeStartedAt = Date.now();
+
+    if (restartFromBeginning) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore if metadata not yet loaded
+      }
+    }
+
+    const startVol = audio.paused || restartFromBeginning ? 0.005 : audio.volume;
+    audio.muted = false;
+    audio.volume = startVol;
+
+    audio.play().catch(() => {
+      // ignore if autoplay blocked before user gesture
+    });
+
+    const stepMs = 50;
+    const totalSteps = Math.max(1, Math.round(durationMs / stepMs));
+    let currentStep = 0;
+
+    this.fadeTimer = setInterval(() => {
+      currentStep++;
+      const progress = Math.min(1, currentStep / totalSteps);
+      // Đường cong tăng âm lượng mượt mà (ease-in-out nhẹ) để nhạc lên từ từ tự nhiên trong 3-2-1
+      const eased = progress * progress * (3 - 2 * progress);
+      const nextVol = startVol + (targetVol - startVol) * eased;
+      audio.volume = Math.max(0, Math.min(1, nextVol));
+
+      if (progress >= 1) {
+        this.clearFadeTimer();
+        audio.volume = targetVol;
+      }
+    }, stepMs);
+  }
+
+  /**
+   * Dừng nhạc nền (dùng khi về phòng chờ, trạng thái staging, tạm dừng hoặc reset).
+   */
+  stopBgMusic(resetPosition = false): void {
+    this.bgPlaybackAllowed = false;
+    this.clearFadeTimer();
+    if (!this.bgAudio) return;
+    this.bgAudio.pause();
+    if (resetPosition) {
+      try {
+        this.bgAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
     }
   }
 
@@ -120,7 +200,7 @@ class SoundService {
 
   setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
-    if (this.bgAudio) {
+    if (this.bgAudio && !this.fadeTimer) {
       this.bgAudio.volume = this.computeBgVolume();
     }
   }
@@ -131,10 +211,12 @@ class SoundService {
 
   setBgMusicEnabled(enabled: boolean): void {
     this.bgMusicEnabled = enabled;
-    if (enabled) {
-      this.startBgMusic();
-    } else {
-      this.stopBgMusic();
+    if (!enabled) {
+      this.clearFadeTimer();
+      this.bgAudio?.pause();
+    } else if (this.bgPlaybackAllowed) {
+      // Chỉ phát ngay nếu đang trong lượt chơi (countdown / playing)
+      this.fadeInBgMusic(800, false);
     }
   }
 
@@ -174,34 +256,22 @@ class SoundService {
     osc.stop(startTime + durationSec + 0.02);
   }
 
-  /**
-   * 1. Đè/chạm vào quả táo: Tiếng bật "pop" trong trẻo
-   */
   playPickApple(): void {
     this.playNote(493.88, 0.07, 'sine', 0.16, 0);
     this.playNote(659.25, 0.09, 'triangle', 0.15, 0.03);
   }
 
-  /**
-   * 2. Hái đúng vào giỏ: Tiếng "ting-ling" lấp lánh
-   */
   playHarvestCorrect(_letter?: LetterTarget): void {
     this.playNote(587.33, 0.11, 'triangle', 0.22, 0); // D5
     this.playNote(880, 0.18, 'sine', 0.25, 0.07); // A5
     this.playNote(1174.66, 0.22, 'sine', 0.2, 0.14); // D6
   }
 
-  /**
-   * 3. Chọn nhầm chữ: Hiệu ứng âm "boing" trầm nhẹ
-   */
   playHarvestWrong(_targetLetter?: LetterTarget): void {
     this.playNote(349.23, 0.13, 'sine', 0.16, 0);
     this.playNote(293.66, 0.18, 'sine', 0.16, 0.1);
   }
 
-  /**
-   * 4. Hoàn thành 10/10 của một đội: Hợp âm chiến thắng ngắn
-   */
   playTeamCompleted(): void {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
@@ -209,9 +279,6 @@ class SoundService {
     });
   }
 
-  /**
-   * 5. Cả lớp hoàn thành 30/30: Nhạc hiệu chúc mừng
-   */
   playAllCompletedFanfare(): void {
     const melody = [
       { f: 523.25, d: 0.16, t: 0 },
@@ -226,39 +293,18 @@ class SoundService {
     });
   }
 
-  /**
-   * 6. Hiệu ứng âm thanh khi bấm nút Reset
-   */
   playResetEffect(): void {
     this.playNote(659.25, 0.08, 'sine', 0.16, 0);
     this.playNote(523.25, 0.08, 'sine', 0.16, 0.06);
     this.playNote(783.99, 0.16, 'triangle', 0.2, 0.12);
   }
 
-  /**
-   * Đếm ngược 3 - 2 - 1 - Bắt đầu
-   */
   playCountdownTick(isFinalGo = false): void {
     if (isFinalGo) {
       this.playNote(880, 0.28, 'triangle', 0.26, 0);
     } else {
       this.playNote(523.25, 0.14, 'sine', 0.2, 0);
     }
-  }
-
-  private startBgMusic(): void {
-    const audio = this.getBgAudio();
-    if (!audio) return;
-    audio.volume = this.computeBgVolume();
-    if (!audio.paused) return;
-    audio.play().catch(() => {
-      // Nếu trình duyệt chặn autoplay trước khi chạm, listener pointerdown sẽ tự kích hoạt ngay khi có thao tác chạm đầu tiên
-    });
-  }
-
-  private stopBgMusic(): void {
-    if (!this.bgAudio) return;
-    this.bgAudio.pause();
   }
 }
 

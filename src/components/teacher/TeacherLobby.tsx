@@ -48,6 +48,11 @@ export const TeacherLobby: React.FC<TeacherLobbyProps> = ({
       : '';
 
   useEffect(() => {
+    // Ở phòng chờ không phát nhạc nền; nhạc chỉ lên từ từ khi cô bấm Bắt đầu 3-2-1
+    soundService.stopBgMusic(true);
+  }, []);
+
+  useEffect(() => {
     if (!studentJoinUrl) return;
     QRCode.toDataURL(studentJoinUrl, {
       width: 200,
