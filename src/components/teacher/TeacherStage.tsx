@@ -298,18 +298,18 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
 
     setFlyingApples((prev) => [...prev, animItem]);
 
-    // Kích hoạt giỏ nhún đàn hồi + "+1 ✨" bùng sao đúng khoảnh khắc quả táo chạm lòng giỏ!
+    // Kích hoạt giỏ nhún đàn hồi đúng khoảnh khắc quả táo đáp nhẹ vào lòng giỏ (sau 1240ms bay êm ái)
     setTimeout(() => {
       setPulseTeams((prev) => ({ ...prev, [ev.teamId]: true }));
       setTimeout(() => {
         setPulseTeams((prev) => ({ ...prev, [ev.teamId]: false }));
-      }, 580);
-    }, 760);
+      }, 520);
+    }, 1240);
 
-    // Thời gian rơi 820ms vừa phải để cô và các bé nhìn rõ quả táo bay từ trên cây đáp gọn vào lòng giỏ
+    // Thời gian bay chậm rãi & mượt mà 1320ms để cả lớp nhìn rõ quỹ đạo quả táo từ cây đáp gọn vào giỏ
     setTimeout(() => {
       setFlyingApples((prev) => prev.filter((item) => item.key !== animKey));
-    }, 840);
+    }, 1320);
   };
 
   const toggleMute = () => {
@@ -947,8 +947,10 @@ const PodiumColumn: React.FC<{
 };
 
 /**
- * Hoạt cảnh quả táo nảy nhẹ lên rồi rơi theo đường cong parabol mượt mà (800ms)
- * kèm 3 chiếc lá xanh rơi từ vị trí trên cây và vệt bụi sao vàng lấp lánh theo quỹ đạo bay!
+ * Hoạt cảnh quả táo rời cành và bay theo đường cong Bezier bậc 2 thật sự bằng requestAnimationFrame (60fps, 1280ms):
+ * - Giai đoạn đầu: nhấc nhẹ lên khỏi tán lá kèm 3 chiếc lá xanh rơi xoay.
+ * - Giai đoạn giữa: lượn vòng cung êm ái (easeInOutCubic) kèm vệt sao vàng mềm mại.
+ * - Giai đoạn cuối: đáp gọn gàng vào đúng ô trong lòng giỏ của đội.
  */
 const FlyingAppleSprite: React.FC<{
   item: FlyingAppleAnim;
@@ -957,11 +959,11 @@ const FlyingAppleSprite: React.FC<{
   const elRef = useRef<HTMLDivElement | null>(null);
 
   const midX = (item.startX + item.endX) / 2;
-  const peakY = Math.min(item.startY, item.endY) - 55;
+  const peakY = Math.min(item.startY, item.endY) - 115;
 
-  // Tính 5 điểm dọc theo đường cong parabol để rải vệt bụi sao lấp lánh
+  // Rải 6 điểm bụi sao nhẹ nhàng dọc đường cong đồng bộ với thời gian bay 1280ms
   const trailPoints = useMemo(() => {
-    const steps = [0.16, 0.32, 0.5, 0.68, 0.84];
+    const steps = [0.14, 0.28, 0.44, 0.6, 0.76, 0.89];
     return steps.map((t, idx) => {
       const inv = 1 - t;
       const px = inv * inv * item.startX + 2 * inv * t * midX + t * t * item.endX + 28;
@@ -969,40 +971,54 @@ const FlyingAppleSprite: React.FC<{
       return {
         x: px,
         y: py,
-        delay: `${Math.round(t * 580)}ms`,
-        size: idx % 2 === 0 ? 18 : 13,
+        delay: `${Math.round(t * 960)}ms`,
+        size: idx % 2 === 0 ? 16 : 12,
       };
     });
   }, [item.startX, item.startY, item.endX, item.endY, midX, peakY]);
 
   useEffect(() => {
     const el = elRef.current;
-    if (!el || typeof el.animate !== 'function') return;
+    if (!el) return;
 
-    const anim = el.animate(
-      [
-        {
-          transform: `translate3d(${item.startX}px, ${item.startY}px, 0) scale(1.15)`,
-          offset: 0,
-        },
-        {
-          transform: `translate3d(${midX}px, ${peakY}px, 0) scale(1.22)`,
-          offset: 0.35,
-        },
-        {
-          transform: `translate3d(${item.endX}px, ${item.endY}px, 0) scale(0.92)`,
-          offset: 1,
-        },
-      ],
-      {
-        duration: 800,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'forwards',
+    const DURATION_MS = 1280;
+    let rafId = 0;
+    const startTs = performance.now();
+
+    // Đường cong mượt easeInOutCubic (chậm lúc rời cành -> lướt êm giữa cung -> hạ cánh dịu vào giỏ)
+    const easeInOutCubic = (x: number) =>
+      x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+    const tick = (now: number) => {
+      const rawT = Math.min(1, Math.max(0, (now - startTs) / DURATION_MS));
+      const u = easeInOutCubic(rawT);
+      const inv = 1 - u;
+
+      // Tọa độ đường cong parabol Bezier bậc 2
+      const x = inv * inv * item.startX + 2 * inv * u * midX + u * u * item.endX;
+      const y = inv * inv * item.startY + 2 * inv * u * peakY + u * u * item.endY;
+
+      // Phóng nhẹ khi nhấc khỏi cây rồi thu gọn dần vừa khít ô trong lòng giỏ
+      const arcBoost = Math.sin(rawT * Math.PI) * 0.24;
+      const baseScale = 1.06 - 0.14 * u;
+      const scale = baseScale + arcBoost;
+
+      // Nghiêng nhẹ vui mắt theo hướng bay rồi thẳng lại khi đáp giỏ
+      const dir = item.endX >= item.startX ? 1 : -1;
+      const tiltDeg = Math.sin(rawT * Math.PI) * 14 * dir;
+
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(
+        3
+      )}) rotate(${tiltDeg.toFixed(1)}deg)`;
+
+      if (rawT < 1) {
+        rafId = requestAnimationFrame(tick);
       }
-    );
+    };
 
+    rafId = requestAnimationFrame(tick);
     return () => {
-      anim.cancel();
+      cancelAnimationFrame(rafId);
     };
   }, [item.startX, item.startY, item.endX, item.endY, midX, peakY]);
 
@@ -1016,8 +1032,8 @@ const FlyingAppleSprite: React.FC<{
       >
         {[
           { lx: '-24px', delay: '0ms', color: '#22c55e' },
-          { lx: '22px', delay: '50ms', color: '#4ade80' },
-          { lx: '-6px', delay: '110ms', color: '#16a34a' },
+          { lx: '22px', delay: '60ms', color: '#4ade80' },
+          { lx: '-6px', delay: '130ms', color: '#16a34a' },
         ].map((lf, idx) => (
           <svg
             key={idx}
@@ -1055,7 +1071,7 @@ const FlyingAppleSprite: React.FC<{
             animationDelay: pt.delay,
             opacity: 0,
           }}
-          className="animate-trail-sparkle fixed pointer-events-none drop-shadow-[0_0_6px_rgba(250,204,21,0.9)]"
+          className="animate-trail-sparkle fixed pointer-events-none"
           aria-hidden="true"
         >
           <path
@@ -1067,11 +1083,12 @@ const FlyingAppleSprite: React.FC<{
         </svg>
       ))}
 
-      {/* Quả táo bay theo đường cong */}
+      {/* Quả táo bay theo đường cong Bezier 60fps GPU-accelerated */}
       <div
         ref={elRef}
         style={{
           transform: `translate3d(${item.startX}px, ${item.startY}px, 0)`,
+          willChange: 'transform',
         }}
         className="fixed top-0 left-0 w-[56px] h-[56px]"
       >

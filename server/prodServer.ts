@@ -1,6 +1,7 @@
 import { createServer } from 'http';
 import { createReadStream, existsSync, statSync } from 'fs';
 import { extname, join, resolve } from 'path';
+import { createGzip } from 'zlib';
 import {
   attachRoomWebSocketServer,
   createApiMiddleware,
@@ -25,6 +26,8 @@ const MIME_TYPES: Record<string, string> = {
   '.wav': 'audio/wav',
 };
 
+const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.css', '.svg', '.json']);
+
 const apiMiddleware = createApiMiddleware(globalRoomStore);
 
 const server = createServer((req, res) => {
@@ -48,11 +51,19 @@ const server = createServer((req, res) => {
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     const fileSize = statSync(filePath).size;
     const rangeHeader = req.headers.range;
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
 
     res.setHeader('Content-Type', contentType);
     res.setHeader('Accept-Ranges', 'bytes');
 
-    // Hỗ trợ HTTP Range (206 Partial Content) để phát & lặp nhạc nền MP3 mượt trên Safari iPad
+    // Tối ưu Cache HTTP để PC & iPad tải lại cực nhanh (index.html luôn kiểm tra bản mới)
+    if (ext === '.html') {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (pathname.startsWith('/assets/')) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+
+    // Hỗ trợ HTTP Range (206 Partial Content) cho phát & lặp MP3 mượt trên Safari iPad
     if (rangeHeader) {
       const match = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
       if (match) {
@@ -66,6 +77,14 @@ const server = createServer((req, res) => {
           return;
         }
       }
+    }
+
+    // Nén Gzip tự động cho JS/CSS/HTML giúp giảm 70-80% dung lượng truyền qua Wi-Fi/4G
+    if (COMPRESSIBLE_EXTS.has(ext) && acceptEncoding.includes('gzip')) {
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      createReadStream(filePath).pipe(createGzip({ level: 6 })).pipe(res);
+      return;
     }
 
     res.setHeader('Content-Length', String(fileSize));

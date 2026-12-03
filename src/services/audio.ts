@@ -39,7 +39,8 @@ class SoundService {
     if (!this.bgAudio) {
       const audio = new Audio(getAssetUrl('nhacnen.mp3'));
       audio.loop = true;
-      audio.preload = 'auto';
+      // preload='none' để không tải trước file 9MB khi chưa bật Nhạc nền, giúp PC & iPad vào game tức thì
+      audio.preload = 'none';
       audio.volume = this.computeBgVolume();
       this.bgAudio = audio;
     }

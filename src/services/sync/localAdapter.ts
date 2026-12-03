@@ -410,8 +410,7 @@ export class LocalServerAdapter implements GameSyncAdapter {
           try {
             const payload = JSON.parse(evt.data);
             if (payload.type === 'room_state' && payload.room) {
-              const incoming = payload.room as RoomState;
-              this.saveFallbackRoom(incoming);
+              const incoming = sanitizeRoomStateLetters(payload.room as RoomState);
               onRoomUpdate(incoming);
             }
           } catch {

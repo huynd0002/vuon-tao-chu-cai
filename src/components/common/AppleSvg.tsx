@@ -62,13 +62,13 @@ export const AppleSvg: React.FC<AppleSvgProps> = ({
       } ${isSending ? 'opacity-80 scale-95' : ''} ${
         isWrongShake ? 'animate-wrong-shake z-40' : ''
       }`}
-      style={{
-        filter: isWrongShake
-          ? 'drop-shadow(0 0 12px rgba(244, 63, 94, 0.9))'
+      style={
+        isWrongShake
+          ? { filter: 'drop-shadow(0 0 12px rgba(244, 63, 94, 0.9))' }
           : activeGlow
-          ? 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.95)) drop-shadow(0 0 22px rgba(254, 240, 138, 0.9))'
-          : 'drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28))',
-      }}
+          ? { filter: 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.95))' }
+          : undefined
+      }
     >
       {/* Viền đỏ dịu nhắc nhẹ khi kéo nhầm chữ */}
       {isWrongShake && (
@@ -97,6 +97,7 @@ export const AppleSvg: React.FC<AppleSvgProps> = ({
         src={appleSpriteUrl}
         alt={`Quả táo chữ ${letter}`}
         draggable={false}
+        decoding="async"
         className="w-full h-full object-contain pointer-events-none select-none"
       />
 

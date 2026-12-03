@@ -108,7 +108,8 @@ export const TreeSvg: React.FC<TreeSvgProps> = ({
           src={treeImgUrl}
           alt={label}
           draggable={false}
-          className="w-full h-full object-contain drop-shadow-2xl pointer-events-none select-none scale-112 origin-bottom"
+          decoding="async"
+          className="w-full h-full object-contain drop-shadow-xl pointer-events-none select-none scale-112 origin-bottom"
         />
 
         {/* Vùng tán lá mở rộng chứa 10 vị trí treo quả táo rời rạc */}

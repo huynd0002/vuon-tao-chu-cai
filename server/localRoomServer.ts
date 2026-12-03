@@ -314,8 +314,18 @@ export function attachRoomWebSocketServer(httpServer: any, store: InMemoryRoomSt
     store.tickTimers();
   }, 500);
 
+  // Giữ kết nối WebSocket luôn thông suốt (ping 25s) tránh bị proxy Render ngắt kết nối ngầm
+  const wsPingTimer = setInterval(() => {
+    for (const client of wss.clients) {
+      if (client.readyState === WebSocket.OPEN) {
+        client.ping();
+      }
+    }
+  }, 25000);
+
   httpServer.on('close', () => {
     clearInterval(timer);
+    clearInterval(wsPingTimer);
   });
 
   httpServer.on('upgrade', (request: IncomingMessage, socket: any, head: Buffer) => {

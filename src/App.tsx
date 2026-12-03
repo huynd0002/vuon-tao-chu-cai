@@ -17,6 +17,7 @@ import { StudentJoin } from './components/student/StudentJoin';
 import { StudentStage } from './components/student/StudentStage';
 import { MascotBadge } from './components/common/MascotBadge';
 import { AppleSvg } from './components/common/AppleSvg';
+import { preloadGameAssets } from './core/preloadAssets';
 
 type AppRole = 'home' | 'teacher' | 'student';
 
@@ -54,6 +55,11 @@ export const App: React.FC = () => {
   // Trạng thái phòng chung
   const [room, setRoom] = useState<RoomState | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>('connected');
+
+  // Tải trước & giải mã toàn bộ ảnh cây, giỏ, quả, hoa ngay khi mở trang để giảm độ trễ trên PC và iPad
+  useEffect(() => {
+    preloadGameAssets();
+  }, []);
 
   // 1. Khôi phục hoặc tạo phòng khi ở vai trò Giáo viên đã đăng nhập
   useEffect(() => {
