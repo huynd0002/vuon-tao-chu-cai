@@ -101,6 +101,187 @@
   }
 }
 
+/* 1. Giỏ nhún đàn hồi (squash & stretch) khi đón táo */
+@keyframes basket-catch-squash {
+  0% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(1.09, 0.9) translateY(4px);
+  }
+  60% {
+    transform: scale(0.96, 1.05) translateY(-3px);
+  }
+  82% {
+    transform: scale(1.02, 0.99);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+/* 2. Chữ +1 bay lên & tan nhẹ */
+@keyframes plus-one-float {
+  0% {
+    transform: translate(-50%, 6px) scale(0.65);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -14px) scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -56px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+/* 3. Hạt sao lấp lánh bung từ miệng giỏ */
+@keyframes sparkle-burst {
+  0% {
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.3) rotate(0deg);
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--tx, 0px), var(--ty, -36px)) scale(1.15) rotate(140deg);
+    opacity: 0;
+  }
+}
+
+/* 4. Lắc ngang nhẹ (head-shake) khi kéo sai chữ */
+@keyframes wrong-head-shake {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  16% {
+    transform: translateX(-8px) rotate(-8deg);
+  }
+  34% {
+    transform: translateX(8px) rotate(8deg);
+  }
+  52% {
+    transform: translateX(-6px) rotate(-5deg);
+  }
+  70% {
+    transform: translateX(6px) rotate(5deg);
+  }
+  86% {
+    transform: translateX(-2px) rotate(-2deg);
+  }
+}
+
+/* 5. Lá xanh rơi xoay nhẹ khi vừa nhấc táo khỏi cây */
+@keyframes leaf-flutter-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.75);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(var(--lx, 18px), 24px) rotate(110deg) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(calc(var(--lx, 18px) * 1.4), 56px) rotate(220deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* 6. Vệt bụi sao vàng mờ dần theo quỹ đạo táo bay */
+@keyframes trail-sparkle-fade {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.2) translateY(8px);
+    opacity: 0;
+  }
+}
+
+/* 7. Cảnh nền: mây trôi chậm, tia nắng xoay dịu, bướm lượn nhẹ */
+@keyframes cloud-drift {
+  0% {
+    transform: translateX(-18vw);
+  }
+  100% {
+    transform: translateX(118vw);
+  }
+}
+
+@keyframes sun-rays-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes butterfly-glide-a {
+  0% {
+    transform: translate3d(-6vw, 8vh, 0) scaleX(1);
+  }
+  25% {
+    transform: translate3d(26vw, 3vh, 0) scaleX(1);
+  }
+  50% {
+    transform: translate3d(58vw, 11vh, 0) scaleX(1);
+  }
+  75% {
+    transform: translate3d(84vw, 4vh, 0) scaleX(1);
+  }
+  100% {
+    transform: translate3d(108vw, 9vh, 0) scaleX(1);
+  }
+}
+
+@keyframes butterfly-glide-b {
+  0% {
+    transform: translate3d(106vw, 14vh, 0) scaleX(-1);
+  }
+  35% {
+    transform: translate3d(68vw, 6vh, 0) scaleX(-1);
+  }
+  70% {
+    transform: translate3d(28vw, 15vh, 0) scaleX(-1);
+  }
+  100% {
+    transform: translate3d(-8vw, 8vh, 0) scaleX(-1);
+  }
+}
+
+@keyframes wing-flap {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.45);
+  }
+}
+
+/* 8. Bục Chiến Thắng 3 -> 2 -> 1 trồi lên lần lượt */
+@keyframes podium-rise {
+  0% {
+    transform: translateY(72px) scale(0.86);
+    opacity: 0;
+  }
+  68% {
+    transform: translateY(-6px) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
 .animate-float-gentle {
   animation: float-gentle 3.2s ease-in-out infinite;
 }
@@ -121,10 +302,82 @@
   animation: celebrate-shake-glow 1.2s ease-in-out infinite;
 }
 
+.animate-basket-catch {
+  animation: basket-catch-squash 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-plus-one {
+  animation: plus-one-float 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sparkle-burst {
+  animation: sparkle-burst 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-wrong-shake {
+  animation: wrong-head-shake 540ms ease-in-out;
+}
+
+.animate-leaf-fall {
+  animation: leaf-flutter-fall 680ms ease-out forwards;
+}
+
+.animate-trail-sparkle {
+  animation: trail-sparkle-fade 460ms ease-out forwards;
+}
+
+.animate-cloud-slow {
+  animation: cloud-drift 58s linear infinite;
+}
+
+.animate-cloud-slower {
+  animation: cloud-drift 76s linear infinite;
+}
+
+.animate-sun-spin {
+  animation: sun-rays-spin 36s linear infinite;
+}
+
+.animate-butterfly-a {
+  animation: butterfly-glide-a 26s ease-in-out infinite;
+}
+
+.animate-butterfly-b {
+  animation: butterfly-glide-b 32s ease-in-out infinite;
+}
+
+.animate-wing-flap {
+  animation: wing-flap 240ms ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-podium-rise {
+  opacity: 0;
+  animation: podium-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-gentle,
   .animate-pulse-ring,
-  .animate-bounce-pop {
+  .animate-bounce-pop,
+  .animate-apple-rustle,
+  .animate-celebrate-shake,
+  .animate-basket-catch,
+  .animate-plus-one,
+  .animate-sparkle-burst,
+  .animate-wrong-shake,
+  .animate-leaf-fall,
+  .animate-trail-sparkle,
+  .animate-cloud-slow,
+  .animate-cloud-slower,
+  .animate-sun-spin,
+  .animate-butterfly-a,
+  .animate-butterfly-b,
+  .animate-wing-flap {
     animation: none !important;
+  }
+  .animate-podium-rise {
+    animation: none !important;
+    opacity: 1 !important;
   }
 }

@@ -21,6 +21,7 @@ import { TreeSvg } from '../common/TreeSvg';
 import { BasketSvg } from '../common/BasketSvg';
 import { AppleSvg, LetterVectorGlyph } from '../common/AppleSvg';
 import { MascotBadge } from '../common/MascotBadge';
+import { OrchardAmbientVfx } from '../common/OrchardAmbientVfx';
 import { soundService } from '../../services/audio';
 import { ConnectionState } from '../../services/sync/types';
 import { getAssetUrl } from '../../core/assetUrl';
@@ -383,6 +384,9 @@ export const StudentStage: React.FC<StudentStageProps> = ({
         shaking5s && !room.options.reduceMotion ? 'animate-celebrate-shake' : ''
       }`}
     >
+      {/* Cảnh nền vườn sinh động nhẹ (tia nắng, mây trôi, bướm bay) */}
+      <OrchardAmbientVfx reduceMotion={room.options.reduceMotion} />
+
       {/* Lớp ánh sáng lung linh chúc mừng khi đội bé hoàn thành 10/10 */}
       {celebratingGlow && (
         <div
@@ -526,40 +530,42 @@ export const StudentStage: React.FC<StudentStageProps> = ({
         {([0, 1, 2] as TreeIndex[]).map((treeIdx) => {
           const treeApples = room.apples.filter((a) => a.treeIndex === treeIdx);
           return (
-            <TreeSvg
-              key={treeIdx}
-              treeIndex={treeIdx}
-              label={`Cây táo ${treeIdx + 1}`}
-              apples={treeApples}
-              letterStyle={room.options.letterStyle}
-              selectedAppleId={selectedAppleId}
-              draggingAppleId={dragGhost?.apple.id || null}
-              wrongAppleId={wrongAppleId}
-              hiddenAppleIds={hiddenAppleIds}
-              interactive={canInteract}
-              onApplePointerDown={handleApplePointerDown}
-            />
-          );
-        })}
-      </section>
+              <TreeSvg
+                key={treeIdx}
+                treeIndex={treeIdx}
+                label={`Cây táo ${treeIdx + 1}`}
+                apples={treeApples}
+                letterStyle={room.options.letterStyle}
+                selectedAppleId={selectedAppleId}
+                draggingAppleId={dragGhost?.apple.id || null}
+                wrongAppleId={wrongAppleId}
+                hiddenAppleIds={hiddenAppleIds}
+                reduceMotion={room.options.reduceMotion}
+                interactive={canInteract}
+                onApplePointerDown={handleApplePointerDown}
+              />
+            );
+          })}
+        </section>
 
-      {/* KHU VỰC RỔ MÂY 3/4 RỖNG LÒNG CỦA ĐỘI MÌNH */}
-      <section className="relative z-20 w-full pt-0.5 pb-2 px-4 flex flex-col items-center">
-        <BasketSvg
-          team={{
-            ...team,
-            score: Math.max(team.score, teamHarvestedApples.length),
-          }}
-          harvestedApples={teamHarvestedApples}
-          letterStyle={room.options.letterStyle}
-          isHighlighted={basketNear || Boolean(selectedAppleObj)}
-          isPulseScore={scorePulse}
-          onBasketClick={handleBasketTap}
-          basketRef={basketRef}
-        />
-      </section>
+        {/* KHU VỰC RỔ MÂY 3/4 RỖNG LÒNG CỦA ĐỘI MÌNH */}
+        <section className="relative z-20 w-full pt-0.5 pb-2 px-4 flex flex-col items-center">
+          <BasketSvg
+            team={{
+              ...team,
+              score: Math.max(team.score, teamHarvestedApples.length),
+            }}
+            harvestedApples={teamHarvestedApples}
+            letterStyle={room.options.letterStyle}
+            isHighlighted={basketNear || Boolean(selectedAppleObj)}
+            isPulseScore={scorePulse}
+            reduceMotion={room.options.reduceMotion}
+            onBasketClick={handleBasketTap}
+            basketRef={basketRef}
+          />
+        </section>
 
-      {/* QUẢ TÁO ĐANG ĐƯỢC KÉO THEO NGÓN TAY CỦA BÉ */}
+      {/* QUẢ TÁO ĐANG ĐƯỢC KÉO THEO NGÓN TAY CỦA BÉ (KÈM SAO LẤP LÁNH BAO QUANH) */}
       {dragGhost && (
         <div
           style={{
@@ -570,6 +576,40 @@ export const StudentStage: React.FC<StudentStageProps> = ({
           }}
           className="pointer-events-none fixed top-0 left-0 z-50 w-[88px] h-[88px]"
         >
+          {!room.options.reduceMotion && (
+            <>
+              <svg
+                viewBox="0 0 24 24"
+                className="w-5 h-5 absolute -top-2 -left-2 animate-ping opacity-80"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+                  fill="#fde047"
+                />
+              </svg>
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4 h-4 absolute -top-1 -right-2 animate-pulse"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+                  fill="#fef08a"
+                />
+              </svg>
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4 h-4 absolute -bottom-1 -left-1 animate-pulse"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+                  fill="#fb923c"
+                />
+              </svg>
+            </>
+          )}
           <AppleSvg
             letter={dragGhost.apple.letter}
             letterStyle={room.options.letterStyle}

@@ -31,6 +31,7 @@ import { BasketSvg, BASKET_INTERIOR_SLOTS } from '../common/BasketSvg';
 import { AppleSvg, LetterVectorGlyph } from '../common/AppleSvg';
 import { MascotBadge } from '../common/MascotBadge';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { OrchardAmbientVfx } from '../common/OrchardAmbientVfx';
 import { soundService } from '../../services/audio';
 import { ConnectionState } from '../../services/sync/types';
 import { getAssetUrl } from '../../core/assetUrl';
@@ -209,13 +210,45 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
     }
   }, [room.teams, room.options.reduceMotion]);
 
-  const triggerFlyingAppleAnimation = (ev: HarvestEvent) => {
-    setPulseTeams((prev) => ({ ...prev, [ev.teamId]: true }));
-    setTimeout(() => {
-      setPulseTeams((prev) => ({ ...prev, [ev.teamId]: false }));
-    }, 850);
+  // Bắn pháo hoa nhiều đợt rực rỡ khi cô mở Bục Chiến Thắng (1 - 2 - 3)
+  useEffect(() => {
+    if (!showPodiumModal || room.options.reduceMotion) return;
 
-    if (room.options.reduceMotion) return;
+    const firePodium = (x: number, y: number, count: number) => {
+      confetti({
+        particleCount: count,
+        spread: 85,
+        startVelocity: 42,
+        origin: { x, y },
+        colors: ['#facc15', '#f43f5e', '#38bdf8', '#a855f7', '#4ade80'],
+      });
+    };
+
+    // Đồng bộ pháo hoa theo nhịp trồi lên của Bục 3 -> 2 -> Quán Quân 1
+    const t1 = setTimeout(() => firePodium(0.25, 0.55, 35), 460);
+    const t2 = setTimeout(() => firePodium(0.75, 0.55, 35), 620);
+    const t3 = setTimeout(() => firePodium(0.5, 0.42, 85), 860);
+    const t4 = setTimeout(() => {
+      firePodium(0.3, 0.45, 45);
+      firePodium(0.7, 0.45, 45);
+    }, 1450);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+    };
+  }, [showPodiumModal, room.options.reduceMotion]);
+
+  const triggerFlyingAppleAnimation = (ev: HarvestEvent) => {
+    if (room.options.reduceMotion) {
+      setPulseTeams((prev) => ({ ...prev, [ev.teamId]: true }));
+      setTimeout(() => {
+        setPulseTeams((prev) => ({ ...prev, [ev.teamId]: false }));
+      }, 450);
+      return;
+    }
 
     const treeEl = treeContainerRefs.current[ev.treeIndex];
     const basketEl = basketRefs.current[ev.teamId];
@@ -264,6 +297,14 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
     };
 
     setFlyingApples((prev) => [...prev, animItem]);
+
+    // Kích hoạt giỏ nhún đàn hồi + "+1 ✨" bùng sao đúng khoảnh khắc quả táo chạm lòng giỏ!
+    setTimeout(() => {
+      setPulseTeams((prev) => ({ ...prev, [ev.teamId]: true }));
+      setTimeout(() => {
+        setPulseTeams((prev) => ({ ...prev, [ev.teamId]: false }));
+      }, 580);
+    }, 760);
 
     // Thời gian rơi 820ms vừa phải để cô và các bé nhìn rõ quả táo bay từ trên cây đáp gọn vào lòng giỏ
     setTimeout(() => {
@@ -323,6 +364,9 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
       }}
       className="relative h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col justify-between bg-sky-200 select-none"
     >
+      {/* Cảnh nền vườn sinh động nhẹ (tia nắng, mây trôi, bướm bay) */}
+      <OrchardAmbientVfx reduceMotion={room.options.reduceMotion} />
+
       {/* Thanh trên cùng gọn gàng: Bên trái Mã phòng + Đèn báo kết nối 3 máy học sinh, Bên phải Nút Menu góc */}
       <header className="relative z-30 max-w-[1600px] w-full mx-auto px-3 pt-2 flex items-center justify-between gap-2">
         {/* Góc trái: Mã phòng & Hiệu ứng báo hiệu tình trạng kết nối của Máy Cô và 3 Máy Học Sinh */}
@@ -597,6 +641,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
                 label={`Cây táo ${treeIdx + 1}`}
                 apples={treeApples}
                 letterStyle={room.options.letterStyle}
+                reduceMotion={room.options.reduceMotion}
                 interactive={false}
               />
             </div>
@@ -623,6 +668,7 @@ export const TeacherStage: React.FC<TeacherStageProps> = ({
                   harvestedApples={teamApples}
                   letterStyle={room.options.letterStyle}
                   isPulseScore={pulseTeams[teamId]}
+                  reduceMotion={room.options.reduceMotion}
                   basketRef={(el) => {
                     basketRefs.current[teamId] = el;
                   }}
@@ -838,17 +884,43 @@ const PodiumColumn: React.FC<{
   letterStyle,
   isFirst = false,
 }) => {
+  // Thứ tự trồi lên kịch tính: Hạng 3 (120ms) -> Hạng 2 (420ms) -> Quán Quân Hạng 1 (760ms)
+  const riseDelay = place === 3 ? '120ms' : place === 2 ? '420ms' : '760ms';
+
   return (
-    <div className="flex flex-col items-center">
+    <div
+      style={{ animationDelay: riseDelay }}
+      className="animate-podium-rise flex flex-col items-center"
+    >
       <div className="relative flex flex-col items-center mb-3">
+        {/* Ánh hào quang vàng xoay nhẹ phía sau Quán Quân */}
         {isFirst && (
-          <Crown className="w-10 h-10 text-amber-500 fill-amber-400 -mb-2 animate-bounce drop-shadow" />
+          <div
+            className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-36 h-36 opacity-50"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 120 120" className="w-full h-full animate-sun-spin">
+              {Array.from({ length: 10 }).map((_, idx) => (
+                <polygon
+                  key={idx}
+                  points="60,60 55,6 65,6"
+                  fill="#facc15"
+                  transform={`rotate(${idx * 36} 60 60)`}
+                />
+              ))}
+            </svg>
+          </div>
         )}
-        <MascotBadge mascot={team.mascot} size={isFirst ? 'xl' : 'lg'} />
-        <div className={`text-xl md:text-2xl font-black mt-1.5 ${team.textClass}`}>
+        {isFirst && (
+          <Crown className="relative z-10 w-10 h-10 text-amber-500 fill-amber-400 -mb-2 animate-bounce drop-shadow" />
+        )}
+        <div className="relative z-10">
+          <MascotBadge mascot={team.mascot} size={isFirst ? 'xl' : 'lg'} />
+        </div>
+        <div className={`relative z-10 text-xl md:text-2xl font-black mt-1.5 ${team.textClass}`}>
           {team.name}
         </div>
-        <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-xl bg-white border-2 border-amber-300 shadow-2xs">
+        <div className="relative z-10 mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-xl bg-white border-2 border-amber-300 shadow-2xs">
           <span className="w-6 h-6 inline-flex items-center justify-center">
             <svg viewBox="22 20 56 58" className="w-5 h-5">
               <LetterVectorGlyph letter={team.targetLetter} letterStyle={letterStyle} />
@@ -861,7 +933,7 @@ const PodiumColumn: React.FC<{
       </div>
 
       <div
-        className={`w-full ${podiumHeightClass} ${podiumBgClass} rounded-t-3xl border-4 border-b-8 shadow-2xl flex flex-col items-center justify-between p-3 text-slate-950`}
+        className={`relative z-10 w-full ${podiumHeightClass} ${podiumBgClass} rounded-t-3xl border-4 border-b-8 shadow-2xl flex flex-col items-center justify-between p-3 text-slate-950`}
       >
         <span className="px-3 py-1 rounded-full bg-white/90 font-black text-xs md:text-sm shadow">
           {medalLabel}
@@ -875,8 +947,8 @@ const PodiumColumn: React.FC<{
 };
 
 /**
- * Yêu cầu 1: Hoạt cảnh quả táo nảy nhẹ lên rồi rơi theo đường cong parabol mượt mà (800ms)
- * từ vị trí trên cây đáp đúng vào vị trí ô trong lòng giỏ trên màn hình của cô!
+ * Hoạt cảnh quả táo nảy nhẹ lên rồi rơi theo đường cong parabol mượt mà (800ms)
+ * kèm 3 chiếc lá xanh rơi từ vị trí trên cây và vệt bụi sao vàng lấp lánh theo quỹ đạo bay!
  */
 const FlyingAppleSprite: React.FC<{
   item: FlyingAppleAnim;
@@ -884,12 +956,28 @@ const FlyingAppleSprite: React.FC<{
 }> = ({ item, letterStyle }) => {
   const elRef = useRef<HTMLDivElement | null>(null);
 
+  const midX = (item.startX + item.endX) / 2;
+  const peakY = Math.min(item.startY, item.endY) - 55;
+
+  // Tính 5 điểm dọc theo đường cong parabol để rải vệt bụi sao lấp lánh
+  const trailPoints = useMemo(() => {
+    const steps = [0.16, 0.32, 0.5, 0.68, 0.84];
+    return steps.map((t, idx) => {
+      const inv = 1 - t;
+      const px = inv * inv * item.startX + 2 * inv * t * midX + t * t * item.endX + 28;
+      const py = inv * inv * item.startY + 2 * inv * t * peakY + t * t * item.endY + 28;
+      return {
+        x: px,
+        y: py,
+        delay: `${Math.round(t * 580)}ms`,
+        size: idx % 2 === 0 ? 18 : 13,
+      };
+    });
+  }, [item.startX, item.startY, item.endX, item.endY, midX, peakY]);
+
   useEffect(() => {
     const el = elRef.current;
     if (!el || typeof el.animate !== 'function') return;
-
-    const midX = (item.startX + item.endX) / 2;
-    const peakY = Math.min(item.startY, item.endY) - 55;
 
     const anim = el.animate(
       [
@@ -916,22 +1004,84 @@ const FlyingAppleSprite: React.FC<{
     return () => {
       anim.cancel();
     };
-  }, [item.startX, item.startY, item.endX, item.endY]);
+  }, [item.startX, item.startY, item.endX, item.endY, midX, peakY]);
 
   return (
-    <div
-      ref={elRef}
-      style={{
-        transform: `translate3d(${item.startX}px, ${item.startY}px, 0)`,
-      }}
-      className="fixed top-0 left-0 w-[56px] h-[56px]"
-    >
-      <AppleSvg
-        letter={item.letter}
-        letterStyle={letterStyle}
-        isPressedGlow
-        sizeClass="w-[56px] h-[56px]"
-      />
-    </div>
+    <>
+      {/* 3 chiếc lá xanh nhỏ bung nhẹ từ cành cây nơi quả táo vừa được hái */}
+      <div
+        style={{ left: item.startX + 28, top: item.startY + 24 }}
+        className="fixed pointer-events-none"
+        aria-hidden="true"
+      >
+        {[
+          { lx: '-24px', delay: '0ms', color: '#22c55e' },
+          { lx: '22px', delay: '50ms', color: '#4ade80' },
+          { lx: '-6px', delay: '110ms', color: '#16a34a' },
+        ].map((lf, idx) => (
+          <svg
+            key={idx}
+            viewBox="0 0 20 14"
+            width="16"
+            height="11"
+            className="animate-leaf-fall absolute -left-2 -top-1"
+            style={
+              {
+                '--lx': lf.lx,
+                animationDelay: lf.delay,
+              } as React.CSSProperties
+            }
+          >
+            <path
+              d="M2 8 C6 1, 15 1, 19 6 C14 13, 6 13, 2 8 Z"
+              fill={lf.color}
+              stroke="#15803d"
+              strokeWidth="1.2"
+            />
+          </svg>
+        ))}
+      </div>
+
+      {/* Vệt bụi sao vàng lấp lánh dọc quỹ đạo bay */}
+      {trailPoints.map((pt, idx) => (
+        <svg
+          key={idx}
+          viewBox="0 0 24 24"
+          width={pt.size}
+          height={pt.size}
+          style={{
+            left: pt.x,
+            top: pt.y,
+            animationDelay: pt.delay,
+            opacity: 0,
+          }}
+          className="animate-trail-sparkle fixed pointer-events-none drop-shadow-[0_0_6px_rgba(250,204,21,0.9)]"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+            fill="#fef08a"
+            stroke="#f59e0b"
+            strokeWidth="1.2"
+          />
+        </svg>
+      ))}
+
+      {/* Quả táo bay theo đường cong */}
+      <div
+        ref={elRef}
+        style={{
+          transform: `translate3d(${item.startX}px, ${item.startY}px, 0)`,
+        }}
+        className="fixed top-0 left-0 w-[56px] h-[56px]"
+      >
+        <AppleSvg
+          letter={item.letter}
+          letterStyle={letterStyle}
+          isPressedGlow
+          sizeClass="w-[56px] h-[56px]"
+        />
+      </div>
+    </>
   );
 };

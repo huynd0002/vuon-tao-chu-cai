@@ -15,7 +15,7 @@ interface AppleSvgProps {
 
 /**
  * Hiển thị đúng 100% bộ chữ cái mẫu "i, t, c" do giáo viên cung cấp
- * (tách từ ảnh mẫu chuẩn mầm non: chữ i nét thẳng có dấu chấm tròn, chữ t nét thẳng chữ thập không móc, chữ c tròn nét đều).
+ * (3 màu nổi bật: i đỏ hồng, t xanh dương đậm, c tím đậm).
  */
 export const LetterVectorGlyph: React.FC<{
   letter: LetterTarget;
@@ -59,15 +59,27 @@ export const AppleSvg: React.FC<AppleSvgProps> = ({
           : activeGlow
           ? 'scale-115 z-30 transition-transform duration-150'
           : 'transition-transform duration-150 hover:scale-105'
-      } ${isSending ? 'opacity-80 scale-95' : ''} ${isWrongShake ? 'animate-bounce' : ''}`}
+      } ${isSending ? 'opacity-80 scale-95' : ''} ${
+        isWrongShake ? 'animate-wrong-shake z-40' : ''
+      }`}
       style={{
-        filter: activeGlow
+        filter: isWrongShake
+          ? 'drop-shadow(0 0 12px rgba(244, 63, 94, 0.9))'
+          : activeGlow
           ? 'drop-shadow(0 0 12px rgba(251, 191, 36, 0.95)) drop-shadow(0 0 22px rgba(254, 240, 138, 0.9))'
           : 'drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28))',
       }}
     >
+      {/* Viền đỏ dịu nhắc nhẹ khi kéo nhầm chữ */}
+      {isWrongShake && (
+        <span
+          className="absolute -inset-1.5 rounded-full border-3 border-rose-400 bg-rose-400/20 pointer-events-none"
+          aria-hidden="true"
+        />
+      )}
+
       {/* VFX hào quang phát sáng rực rỡ khi trái táo được đè/chạm hoặc đang kéo vào giỏ */}
-      {activeGlow && (
+      {activeGlow && !isWrongShake && (
         <>
           <span
             className="absolute -inset-2 rounded-full bg-amber-300/45 blur-[4px] animate-pulse pointer-events-none"
